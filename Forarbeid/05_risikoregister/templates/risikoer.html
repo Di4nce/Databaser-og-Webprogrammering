@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risikoregister</title>
+</head>
+<body>
+    <h1>Risikoregister</h1>
+    <p><a href="{{ url_for('ny_risiko') }}">Ny risiko</a></p>
+    <table>
+        <tr>
+            <th>Tittel</th>
+            <th>Sannsynlighet</th>
+            <th>Konsekvens</th>
+            <th>Score</th>
+            <th>Status</th>
+        </tr>
+        {% for r in risikoer %}
+        <tr>
+            <td>{{ r.tittel }}</td>
+            <td>{{ r.sannsynlighet }}</td>
+            <td>{{ r.konsekvens }}</td>
+            <td>{{ r.score }}</td>
+            <td>{{ r.status }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+</html>
