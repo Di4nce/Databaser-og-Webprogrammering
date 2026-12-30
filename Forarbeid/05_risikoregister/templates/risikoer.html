@@ -4,35 +4,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Risikoregister</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <h1>Risikoregister</h1>
     <p><a href="{{ url_for('ny_risiko') }}">Ny risiko</a></p>
-    <table>
-        <tr>
-            <th>Tittel</th>
-            <th>Sannsynlighet</th>
-            <th>Konsekvens</th>
-            <th>Score</th>
-            <th>Status</th>
-            <th></th>
-        </tr>
-        {% for r in risikoer %}
-        <tr>
-            <td>{{ r.tittel }}</td>
-            <td>{{ r.sannsynlighet }}</td>
-            <td>{{ r.konsekvens }}</td>
-            <td>{{ r.score }}</td>
-            <td>{{ r.status }}</td>
-            <td>
-                <a href="{{ url_for('rediger_risiko', risiko_id=r.id) }}">Rediger</a>
-                <form method="post" action="{{ url_for('slett_risiko', risiko_id=r.id) }}"
-                    onsubmit="return confirm('Slette denne risikoen?');">
-                    <button type="submit">Slett</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-    </table>
+    <div class="tabell-rull">
+        <table>
+            <tr>
+                <th>Tittel</th>
+                <th>Sannsynlighet</th>
+                <th>Konsekvens</th>
+                <th>Score</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+            {% for r in risikoer %}
+            <tr>
+                <td>{{ r.tittel }}</td>
+                <td>{{ r.sannsynlighet }}</td>
+                <td>{{ r.konsekvens }}</td>
+                <td>{{ r.score }}</td>
+                <td class="score {% if r.score >= 15 %}hoy{% elif r.score >= 8 %}middels{% else %}lav{% endif %}">{{ r.score }}</td>
+                <td>
+                    <a href="{{ url_for('rediger_risiko', risiko_id=r.id) }}">Rediger</a>
+                    <form method="post" action="{{ url_for('slett_risiko', risiko_id=r.id) }}"
+                        onsubmit="return confirm('Slette denne risikoen?');">
+                        <button type="submit">Slett</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
 </body>
 </html>
