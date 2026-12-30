@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv()
 import os
 import mysql.connector
 from flask import Flask, render_template, request, redirect, url_for
@@ -45,6 +47,49 @@ def ny_risiko():
         db.close()
         return redirect(url_for("forside"))
     return render_template("ny.html")
+
+@app.route("/slett/<int:risiko_id>", methods=["POST"])
+def slett_risiko(risiko_id):
+    db = hent_forbindelse()
+    cursor = db.cursor()
+    cursor.execute("DELETE FROM risikoer WHERE id = %s", (risiko_id,))
+    db.commit()
+    cursor.close()
+    db.close()
+    return redirect(url_for("forside"))
+
+@app.route("/rediger/<int:risiko_id>", methods=["GET", "POST"])
+def rediger_risiko(risiko_id):
+    db = hent_forbindelse()
+    cursor = db.cursor(dictionary=True)
+
+    if request.method == "POST":
+        cursor.execute(
+            "UPDATE risikoer "
+            "SET tittel = %s, beskrivelse = %s, sannsynlighet = %s, konsekvens = %s "
+            "WHERE id = %s",
+            (
+                request.form["tittel"],
+                request.form["beskrivelse"],
+                request.form["sannsynlighet"],
+                request.form["konsekvens"],
+                risiko_id,
+            ),
+        )
+        db.commit()
+        cursor.close()
+        db.close()
+        return redirect(url_for("forside"))
+
+    cursor.execute(
+        "SELECT id, tittel, beskrivelse, sannsynlighet, konsekvens "
+        "FROM risikoer WHERE id = %s",
+        (risiko_id,),
+    )
+    risiko = cursor.fetchone()
+    cursor.close()
+    db.close()
+    return render_template("rediger.html", risiko=risiko)
 
 if __name__ == "__main__":
     app.run(debug=True)

@@ -15,6 +15,7 @@
             <th>Konsekvens</th>
             <th>Score</th>
             <th>Status</th>
+            <th></th>
         </tr>
         {% for r in risikoer %}
         <tr>
@@ -23,6 +24,13 @@
             <td>{{ r.konsekvens }}</td>
             <td>{{ r.score }}</td>
             <td>{{ r.status }}</td>
+            <td>
+                <a href="{{ url_for('rediger_risiko', risiko_id=r.id) }}">Rediger</a>
+                <form method="post" action="{{ url_for('slett_risiko', risiko_id=r.id) }}"
+                    onsubmit="return confirm('Slette denne risikoen?');">
+                    <button type="submit">Slett</button>
+                </form>
+            </td>
         </tr>
         {% endfor %}
     </table>
