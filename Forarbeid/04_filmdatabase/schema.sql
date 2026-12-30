@@ -1,0 +1,6 @@
+CREATE TABLE filmer (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    tittel VARCHAR(100) NOT NULL,
+    aar INT NOT NULL,
+    sjanger VARCHAR(50)
+);
