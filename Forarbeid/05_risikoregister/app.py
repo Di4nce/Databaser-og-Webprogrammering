@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 import os
 import mysql.connector
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, jsonify
 
 app = Flask(__name__)
 
@@ -90,6 +90,26 @@ def rediger_risiko(risiko_id):
     cursor.close()
     db.close()
     return render_template("rediger.html", risiko=risiko)
+
+@app.route("/api/risikoer")
+def api_risikoer():
+    status = request.args.get("status")
+    db = hent_forbindelse()
+    cursor = db.cursor(dictionary=True)
+    if status:
+        cursor.execute(
+            "SELECT id, tittel, score, status FROM risikoer "
+            "WHERE status = %s ORDER BY score DESC",
+            (status,),
+        )
+    else:
+        cursor.execute(
+            "SELECT id, tittel, score, status FROM risikoer ORDER BY score DESC"
+        )
+    risikoer = cursor.fetchall()
+    cursor.close()
+    db.close()
+    return jsonify(risikoer)
 
 if __name__ == "__main__":
     app.run(debug=True)

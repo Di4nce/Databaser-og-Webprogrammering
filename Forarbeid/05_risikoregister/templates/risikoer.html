@@ -24,8 +24,10 @@
                 <td>{{ r.tittel }}</td>
                 <td>{{ r.sannsynlighet }}</td>
                 <td>{{ r.konsekvens }}</td>
-                <td>{{ r.score }}</td>
-                <td class="score {% if r.score >= 15 %}hoy{% elif r.score >= 8 %}middels{% else %}lav{% endif %}">{{ r.score }}</td>
+                <td class="score {% if r.score >= 15 %}hoy{% elif r.score >= 8 %}middels{% else %}lav{% endif %}">
+                    {{ r.score }}
+                </td>
+                <td>{{ r.status }}</td>
                 <td>
                     <a href="{{ url_for('rediger_risiko', risiko_id=r.id) }}">Rediger</a>
                     <form method="post" action="{{ url_for('slett_risiko', risiko_id=r.id) }}"
@@ -37,5 +39,16 @@
             {% endfor %}
         </table>
     </div>
+    <h2>Filtrer risikoer</h2>
+    <label>Status
+        <select id="statusvelger">
+            <option value="">Alle</option>
+            <option>Åpen</option>
+            <option>Under behandling</option>
+            <option>Akseptert</option>
+        </select>
+    </label>
+    <ul id="filtrert"></ul>
+    <script src="{{ url_for('static', filename='filter.js') }}"></script>
 </body>
 </html>
