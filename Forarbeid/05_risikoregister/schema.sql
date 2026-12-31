@@ -16,3 +16,9 @@ CREATE TABLE tiltak (
     risiko_id INT NOT NULL,
     FOREIGN KEY (risiko_id) REFERENCES risikoer(id) ON DELETE CASCADE
 );
+
+CREATE TABLE brukere (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    brukernavn VARCHAR(50) NOT NULL UNIQUE,
+    passord_hash VARCHAR(255) NOT NULL
+);

@@ -8,6 +8,16 @@
 </head>
 <body>
     <h1>Risikoregister</h1>
+    {% if session.brukernavn %}
+    <p>
+        Innlogget som {{ session.brukernavn }}
+        <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+            <button type="submit">Logg ut</button>
+        </form>
+    </p>
+    {% else %}
+    <p><a href="{{ url_for('login') }}">Logg inn</a> eller <a href="{{ url_for('registrer') }}">registrer deg</a></p>
+    {% endif %}
     <p><a href="{{ url_for('ny_risiko') }}">Ny risiko</a></p>
     <div class="tabell-rull">
         <table>
