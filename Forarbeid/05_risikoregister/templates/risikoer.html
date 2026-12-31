@@ -21,7 +21,7 @@
             </tr>
             {% for r in risikoer %}
             <tr>
-                <td>{{ r.tittel }}</td>
+                <td><a href="{{ url_for('risiko_detalj', risiko_id=r.id) }}">{{ r.tittel }}</a></td>
                 <td>{{ r.sannsynlighet }}</td>
                 <td>{{ r.konsekvens }}</td>
                 <td class="score {% if r.score >= 15 %}hoy{% elif r.score >= 8 %}middels{% else %}lav{% endif %}">

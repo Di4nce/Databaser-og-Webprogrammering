@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ risiko.tittel }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>{{ risiko.tittel }}</h1>
+    <p>{{ risiko.beskrivelse or 'Ingen beskrivelse.' }}</p>
+    <p>
+        Sannsynlighet: {{ risiko.sannsynlighet }},
+        konsekvens: {{ risiko.konsekvens }},
+        score: {{ risiko.score }},
+        status: {{ risiko.status }}
+    </p>
+
+    <h2>Tiltak</h2>
+    {% if tiltak %}
+    <div class="tabell-rull">
+        <table>
+            <tr>
+                <th>Tiltak</th>
+                <th>Ansvarlig</th>
+                <th>Frist</th>
+            </tr>
+            {% for t in tiltak %}
+            <tr>
+                <td>{{ t.tittel }}</td>
+                <td>{{ t.ansvarlig or '' }}</td>
+                <td>{{ t.frist or '' }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% else %}
+    <p>Ingen tiltak registrert.</p>
+    {% endif %}
+
+    <h2>Nytt tiltak</h2>
+    <form method="post" action="{{ url_for('nytt_tiltak', risiko_id=risiko.id) }}">
+        <p><label>Tittel <input type="text" name="tittel" required maxlength="100"></label></p>
+        <p><label>Ansvarlig <input type="text" name="ansvarlig" maxlength="100"></label></p>
+        <p><label>Frist <input type="date" name="frist"></label></p>
+        <button type="submit">Legg til</button>
+    </form>
+    <p><a href="{{ url_for('forside') }}">Tilbake</a></p>
+</body>
+</html>

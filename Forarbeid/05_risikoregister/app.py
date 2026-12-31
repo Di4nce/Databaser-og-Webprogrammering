@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 import os
 import mysql.connector
-from flask import Flask, render_template, request, redirect, url_for, jsonify
+from flask import Flask, render_template, request, redirect, url_for, jsonify, abort
 
 app = Flask(__name__)
 
@@ -110,6 +110,52 @@ def api_risikoer():
     cursor.close()
     db.close()
     return jsonify(risikoer)
+
+@app.route("/risiko/<int:risiko_id>")
+def risiko_detalj(risiko_id):
+    db = hent_forbindelse()
+    cursor = db.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT id, tittel, beskrivelse, sannsynlighet, konsekvens, score, status "
+        "FROM risikoer WHERE id = %s",
+        (risiko_id,),
+    )
+    risiko = cursor.fetchone()
+    if risiko is None:
+        cursor.close()
+        db.close()
+        abort(404)
+
+    cursor.execute(
+        "SELECT id, tittel, ansvarlig, frist "
+        "FROM tiltak WHERE risiko_id = %s ORDER BY frist",
+        (risiko_id,),
+    )
+    tiltak = cursor.fetchall()
+    cursor.close()
+    db.close()
+    return render_template("risiko.html", risiko=risiko, tiltak=tiltak)
+
+@app.route("/risiko/<int:risiko_id>/tiltak", methods=["POST"])
+def nytt_tiltak(risiko_id):
+    frist = request.form["frist"] or None
+    db = hent_forbindelse()
+    cursor = db.cursor()
+    cursor.execute(
+        "INSERT INTO tiltak (tittel, ansvarlig, frist, risiko_id) "
+        "VALUES (%s, %s, %s, %s)",
+        (
+            request.form["tittel"],
+            request.form["ansvarlig"],
+            frist,
+            risiko_id,
+        ),
+    )
+    db.commit()
+    cursor.close()
+    db.close()
+    return redirect(url_for("risiko_detalj", risiko_id=risiko_id))
 
 if __name__ == "__main__":
     app.run(debug=True)
