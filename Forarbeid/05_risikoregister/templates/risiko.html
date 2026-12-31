@@ -24,12 +24,19 @@
                 <th>Tiltak</th>
                 <th>Ansvarlig</th>
                 <th>Frist</th>
+                <th></th>
             </tr>
             {% for t in tiltak %}
             <tr>
                 <td>{{ t.tittel }}</td>
                 <td>{{ t.ansvarlig or '' }}</td>
                 <td>{{ t.frist or '' }}</td>
+                <td>
+                    <form method="post" action="{{ url_for('slett_tiltak', tiltak_id=t.id) }}"
+                        onsubmit="return confirm('Slette dette tiltaket?');">
+                        <button type="submit">Slett</button>
+                    </form>
+                </td>
             </tr>
             {% endfor %}
         </table>

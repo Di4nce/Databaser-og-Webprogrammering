@@ -157,5 +157,24 @@ def nytt_tiltak(risiko_id):
     db.close()
     return redirect(url_for("risiko_detalj", risiko_id=risiko_id))
 
+@app.route("/tiltak/<int:tiltak_id>/slett", methods=["POST"])
+def slett_tiltak(tiltak_id):
+    db = hent_forbindelse()
+    cursor = db.cursor(dictionary=True)
+
+    cursor.execute("SELECT risiko_id FROM tiltak WHERE id = %s", (tiltak_id,))
+    tiltak = cursor.fetchone()
+    if tiltak is None:
+        cursor.close()
+        db.close()
+        abort(404)
+
+    risiko_id = tiltak["risiko_id"]
+    cursor.execute("DELETE FROM tiltak WHERE id = %s", (tiltak_id,))
+    db.commit()
+    cursor.close()
+    db.close()
+    return redirect(url_for("risiko_detalj", risiko_id=risiko_id))
+
 if __name__ == "__main__":
     app.run(debug=True)
