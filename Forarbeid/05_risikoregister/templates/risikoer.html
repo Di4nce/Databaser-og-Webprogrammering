@@ -12,6 +12,7 @@
     <p>
         Innlogget som {{ session.brukernavn }}
         <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button type="submit">Logg ut</button>
         </form>
     </p>
@@ -42,6 +43,7 @@
                     <a href="{{ url_for('rediger_risiko', risiko_id=r.id) }}">Rediger</a>
                     <form method="post" action="{{ url_for('slett_risiko', risiko_id=r.id) }}"
                         onsubmit="return confirm('Slette denne risikoen?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <button type="submit">Slett</button>
                     </form>
                 </td>

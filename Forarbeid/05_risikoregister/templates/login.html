@@ -12,6 +12,7 @@
     <p><strong>{{ feil }}</strong></p>
     {% endif %}
     <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <p><label>Brukernavn <input type="text" name="brukernavn" required></label></p>
         <p><label>Passord <input type="password" name="passord" required></label></p>
         <button type="submit">Logg inn</button>

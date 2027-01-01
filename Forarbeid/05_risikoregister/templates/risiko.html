@@ -34,6 +34,7 @@
                 <td>
                     <form method="post" action="{{ url_for('slett_tiltak', tiltak_id=t.id) }}"
                         onsubmit="return confirm('Slette dette tiltaket?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <button type="submit">Slett</button>
                     </form>
                 </td>
@@ -47,6 +48,7 @@
 
     <h2>Nytt tiltak</h2>
     <form method="post" action="{{ url_for('nytt_tiltak', risiko_id=risiko.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <p><label>Tittel <input type="text" name="tittel" required maxlength="100"></label></p>
         <p><label>Ansvarlig <input type="text" name="ansvarlig" maxlength="100"></label></p>
         <p><label>Frist <input type="date" name="frist"></label></p>

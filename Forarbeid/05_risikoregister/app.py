@@ -5,9 +5,12 @@ import mysql.connector
 from flask import Flask, render_template, request, redirect, url_for, jsonify, abort, session
 from mysql.connector import errors
 from werkzeug.security import generate_password_hash, check_password_hash
+import secrets
+import time
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
+app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 def hent_forbindelse():
@@ -27,6 +30,32 @@ def login_kreves(f):
             return redirect(url_for("login"))
         return f(*args, **kwargs)
     return innpakket
+
+MAKS_FORSOK = 5
+SPERRETID = 15 * 60
+mislykkede = {}
+
+
+def er_sperret(nokkel):
+    naa = time.time()
+    forsok = [t for t in mislykkede.get(nokkel, []) if naa - t < SPERRETID]
+    mislykkede[nokkel] = forsok
+    return len(forsok) >= MAKS_FORSOK
+
+@app.context_processor
+def legg_til_csrf():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(16)
+    return {"csrf_token": session["csrf_token"]}
+
+
+@app.before_request
+def csrf_sjekk():
+    if request.method == "POST":
+        token = session.get("csrf_token", "")
+        sendt = request.form.get("csrf_token", "")
+        if not token or not secrets.compare_digest(token, sendt):
+            abort(400)
 
 @app.route("/")
 @login_kreves
@@ -251,6 +280,11 @@ def login():
     if request.method == "POST":
         brukernavn = request.form["brukernavn"].strip()
         passord = request.form["passord"]
+        nokkel = (request.remote_addr, brukernavn.lower())
+
+        if er_sperret(nokkel):
+            feil = "For mange mislykkede forsøk. Prøv igjen senere."
+            return render_template("login.html", feil=feil), 429
 
         db = hent_forbindelse()
         cursor = db.cursor(dictionary=True)
@@ -263,10 +297,13 @@ def login():
         db.close()
 
         if bruker and check_password_hash(bruker["passord_hash"], passord):
+            mislykkede.pop(nokkel, None)
             session.clear()
             session["bruker_id"] = bruker["id"]
             session["brukernavn"] = bruker["brukernavn"]
             return redirect(url_for("forside"))
+
+        mislykkede.setdefault(nokkel, []).append(time.time())
         feil = "Feil brukernavn eller passord."
 
     return render_template("login.html", feil=feil)
@@ -278,4 +315,4 @@ def logout():
     return redirect(url_for("login"))
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
