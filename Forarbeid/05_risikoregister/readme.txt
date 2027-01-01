@@ -7,3 +7,4 @@ pip install flask mysql-connector-python
 
 echo "venv/" >> .gitignore
 
+mysql -u Di4nce -p risikoregister

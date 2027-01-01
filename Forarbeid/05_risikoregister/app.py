@@ -35,8 +35,9 @@ def forside():
     cursor = db.cursor(dictionary=True)
     cursor.execute(
         "SELECT id, tittel, sannsynlighet, konsekvens, score, status "
-        "FROM risikoer ORDER BY score DESC"
-    )
+        "FROM risikoer WHERE bruker_id = %s ORDER BY score DESC",
+        (session["bruker_id"],),
+        )
     risikoer = cursor.fetchall()
     cursor.close()
     db.close()
@@ -49,13 +50,14 @@ def ny_risiko():
         db = hent_forbindelse()
         cursor = db.cursor()
         cursor.execute(
-            "INSERT INTO risikoer (tittel, beskrivelse, sannsynlighet, konsekvens) "
-            "VALUES (%s, %s, %s, %s)",
+            "INSERT INTO risikoer (tittel, beskrivelse, sannsynlighet, konsekvens, bruker_id) "
+            "VALUES (%s, %s, %s, %s, %s)",
             (
                 request.form["tittel"],
                 request.form["beskrivelse"],
                 request.form["sannsynlighet"],
                 request.form["konsekvens"],
+                session["bruker_id"],
             ),
         )
         db.commit()
@@ -64,12 +66,23 @@ def ny_risiko():
         return redirect(url_for("forside"))
     return render_template("ny.html")
 
+def egen_risiko(cursor, risiko_id):
+    cursor.execute(
+        "SELECT id, tittel, beskrivelse, sannsynlighet, konsekvens, score, status "
+        "FROM risikoer WHERE id = %s AND bruker_id = %s",
+        (risiko_id, session["bruker_id"]),
+    )
+    return cursor.fetchone()
+
 @app.route("/slett/<int:risiko_id>", methods=["POST"])
 @login_kreves
 def slett_risiko(risiko_id):
     db = hent_forbindelse()
     cursor = db.cursor()
-    cursor.execute("DELETE FROM risikoer WHERE id = %s", (risiko_id,))
+    cursor.execute(
+        "DELETE FROM risikoer WHERE id = %s AND bruker_id = %s",
+        (risiko_id, session["bruker_id"]),
+    )
     db.commit()
     cursor.close()
     db.close()
@@ -81,17 +94,24 @@ def rediger_risiko(risiko_id):
     db = hent_forbindelse()
     cursor = db.cursor(dictionary=True)
 
+    risiko = egen_risiko(cursor, risiko_id)
+    if risiko is None:
+        cursor.close()
+        db.close()
+        abort(404)
+
     if request.method == "POST":
         cursor.execute(
             "UPDATE risikoer "
             "SET tittel = %s, beskrivelse = %s, sannsynlighet = %s, konsekvens = %s "
-            "WHERE id = %s",
+            "WHERE id = %s AND bruker_id = %s",
             (
                 request.form["tittel"],
                 request.form["beskrivelse"],
                 request.form["sannsynlighet"],
                 request.form["konsekvens"],
                 risiko_id,
+                session["bruker_id"],
             ),
         )
         db.commit()
@@ -99,12 +119,6 @@ def rediger_risiko(risiko_id):
         db.close()
         return redirect(url_for("forside"))
 
-    cursor.execute(
-        "SELECT id, tittel, beskrivelse, sannsynlighet, konsekvens "
-        "FROM risikoer WHERE id = %s",
-        (risiko_id,),
-    )
-    risiko = cursor.fetchone()
     cursor.close()
     db.close()
     return render_template("rediger.html", risiko=risiko)
@@ -119,12 +133,14 @@ def api_risikoer():
     if status:
         cursor.execute(
             "SELECT id, tittel, score, status FROM risikoer "
-            "WHERE status = %s ORDER BY score DESC",
-            (status,),
+            "WHERE bruker_id = %s AND status = %s ORDER BY score DESC",
+            (session["bruker_id"], status),
         )
     else:
         cursor.execute(
-            "SELECT id, tittel, score, status FROM risikoer ORDER BY score DESC"
+            "SELECT id, tittel, score, status FROM risikoer "
+            "WHERE bruker_id = %s ORDER BY score DESC",
+            (session["bruker_id"],),
         )
     risikoer = cursor.fetchall()
     cursor.close()
@@ -137,12 +153,7 @@ def risiko_detalj(risiko_id):
     db = hent_forbindelse()
     cursor = db.cursor(dictionary=True)
 
-    cursor.execute(
-        "SELECT id, tittel, beskrivelse, sannsynlighet, konsekvens, score, status "
-        "FROM risikoer WHERE id = %s",
-        (risiko_id,),
-    )
-    risiko = cursor.fetchone()
+    risiko = egen_risiko(cursor, risiko_id)
     if risiko is None:
         cursor.close()
         db.close()
@@ -163,16 +174,17 @@ def risiko_detalj(risiko_id):
 def nytt_tiltak(risiko_id):
     frist = request.form["frist"] or None
     db = hent_forbindelse()
-    cursor = db.cursor()
+    cursor = db.cursor(dictionary=True)
+
+    if egen_risiko(cursor, risiko_id) is None:
+        cursor.close()
+        db.close()
+        abort(404)
+
     cursor.execute(
         "INSERT INTO tiltak (tittel, ansvarlig, frist, risiko_id) "
         "VALUES (%s, %s, %s, %s)",
-        (
-            request.form["tittel"],
-            request.form["ansvarlig"],
-            frist,
-            risiko_id,
-        ),
+        (request.form["tittel"], request.form["ansvarlig"], frist, risiko_id),
     )
     db.commit()
     cursor.close()
@@ -185,19 +197,23 @@ def slett_tiltak(tiltak_id):
     db = hent_forbindelse()
     cursor = db.cursor(dictionary=True)
 
-    cursor.execute("SELECT risiko_id FROM tiltak WHERE id = %s", (tiltak_id,))
-    tiltak = cursor.fetchone()
-    if tiltak is None:
+    cursor.execute(
+        "SELECT tiltak.risiko_id FROM tiltak "
+        "JOIN risikoer ON tiltak.risiko_id = risikoer.id "
+        "WHERE tiltak.id = %s AND risikoer.bruker_id = %s",
+        (tiltak_id, session["bruker_id"]),
+    )
+    rad = cursor.fetchone()
+    if rad is None:
         cursor.close()
         db.close()
         abort(404)
 
-    risiko_id = tiltak["risiko_id"]
     cursor.execute("DELETE FROM tiltak WHERE id = %s", (tiltak_id,))
     db.commit()
     cursor.close()
     db.close()
-    return redirect(url_for("risiko_detalj", risiko_id=risiko_id))
+    return redirect(url_for("risiko_detalj", risiko_id=rad["risiko_id"]))
 
 @app.route("/registrer", methods=["GET", "POST"])
 def registrer():
